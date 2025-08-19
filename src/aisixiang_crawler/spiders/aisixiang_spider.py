@@ -58,22 +58,14 @@ class AisixiangSpider(scrapy.Spider):
 		# treat as listing page, always extract detail links first
 		detail_links_found = 0
 		for link in self.detail_extractor.extract_links(response):
-			yield scrapy.Request(link.url, callback=self.parse, meta={"depth": depth + 1})
+			# Detail pages should not increase depth - they are target content
+			yield scrapy.Request(link.url, callback=self.parse, meta={"depth": depth})
 			detail_links_found += 1
 
 		LOGGER.debug("Found %d detail links at depth %d: %s", detail_links_found, depth, url)
 
-		# then check if we should continue following navigation links
-		if depth >= self.allowed_depth:
-			LOGGER.debug("Max depth reached, skipping navigation links at: %s", url)
-			return
-
-		nav_links_found = 0
-		for link in self.same_domain_extractor.extract_links(response):
-			yield scrapy.Request(link.url, callback=self.parse, meta={"depth": depth + 1})
-			nav_links_found += 1
-
-		LOGGER.debug("Found %d navigation links at depth %d: %s", nav_links_found, depth, url)
+		# Skip navigation links - only crawl detail pages
+		LOGGER.debug("Skipping navigation links (detail-only mode): %s", url)
 
 	def parse_detail(self, response: scrapy.http.Response):
 		url = response.url
