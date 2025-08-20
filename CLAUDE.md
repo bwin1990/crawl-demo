@@ -12,10 +12,22 @@ This is a production-ready Scrapy-based web crawler designed to extract articles
 
 ### Install Dependencies
 ```bash
+# 基础爬虫依赖
 pip install -r requirements.txt
+
+# Web应用额外依赖
+pip install fastapi uvicorn[standard] jinja2 python-multipart websockets pydantic pydantic-settings
 ```
 
-### Run the Crawler
+### Run the Web Application (Recommended)
+```bash
+# 启动Web管理系统
+python run_web_app.py
+
+# 通过浏览器访问: http://localhost:8000
+```
+
+### Run the Crawler (Command Line)
 ```bash
 # Detail-only crawling from author pages (recommended)
 python debug/run_crawl.py --start "https://www.aisixiang.com/thinktank/ZhengZhenduo.html" --depth 1 --concurrency 1
@@ -56,7 +68,34 @@ scrapy crawl aisixiang -s CONCURRENT_REQUESTS=1 -s LOG_LEVEL=DEBUG
 
 ## Architecture
 
-### Core Components
+### Web Application (NEW)
+
+**Status: ✅ Production Ready** - Full-featured web management system with real-time monitoring.
+
+1. **FastAPI Backend** (`src/web_app/app.py`):
+   - RESTful API for task management
+   - WebSocket support for real-time updates
+   - SQLite database for task persistence
+   - Multi-threaded task execution
+
+2. **Task Management** (`src/web_app/services/task_manager.py`):
+   - Asynchronous task queue with SQLite persistence
+   - Real-time status tracking and progress monitoring
+   - Configurable concurrent task limits (default: 3)
+   - Automatic task scheduling and execution
+
+3. **Web Interface** (`src/web_app/templates/index.html`):
+   - Modern responsive UI with Bootstrap 5
+   - Real-time task progress and status updates
+   - Batch URL input with validation
+   - Live log streaming via WebSocket
+
+4. **Configuration Management** (`src/web_app/config.py`):
+   - Environment variable and JSON file based configuration
+   - Runtime configuration updates via API
+   - Task parameter validation and defaults
+
+### Crawler Core Components
 
 1. **Spider** (`src/aisixiang_crawler/spiders/aisixiang_spider.py`):
    - Extracts detail page URLs using regex pattern `/data/\d+\.html`
@@ -80,6 +119,15 @@ scrapy crawl aisixiang -s CONCURRENT_REQUESTS=1 -s LOG_LEVEL=DEBUG
 
 ### Configuration
 
+**Web Application Configuration:**
+- `WEB_APP_HOST`: Server host (default: 0.0.0.0)
+- `WEB_APP_PORT`: Server port (default: 8000)
+- `MAX_CONCURRENT_TASKS`: Maximum concurrent crawl tasks (default: 3)
+- `DEFAULT_OUTPUT_DIR`: Default output directory
+- `DEFAULT_CONCURRENCY`: Default crawler concurrency (default: 2)
+- `DEFAULT_DEPTH`: Default crawl depth (default: 1)
+
+**Crawler Configuration:**
 Settings in `src/aisixiang_crawler/settings.py` control:
 - Crawl politeness (delays, throttling, retries)
 - Output directory and file handling
@@ -153,3 +201,85 @@ These utilities help diagnose issues with link extraction, depth handling, and c
 3. **Command line argument errors**:
    - Ensure URL is properly quoted: `"https://www.aisixiang.com/..."`
    - Write command on single line to avoid parsing issues
+
+## Web Application Deployment
+
+### Docker Deployment (Recommended)
+
+```bash
+# Build and run with docker-compose
+docker-compose up -d
+
+# Or build and run manually
+docker build -t aisixiang-crawler .
+docker run -d -p 8000:8000 -v $(pwd)/output:/app/output aisixiang-crawler
+```
+
+### System Service Deployment
+
+```bash
+# Run the deployment script (Ubuntu/Debian)
+sudo bash deploy/install.sh
+
+# Check service status
+sudo systemctl status aisixiang-crawler
+
+# View logs
+sudo journalctl -u aisixiang-crawler -f
+```
+
+### Manual Deployment
+
+```bash
+# Install dependencies
+pip install fastapi uvicorn[standard] jinja2 python-multipart websockets pydantic pydantic-settings
+
+# Start the application
+python run_web_app.py
+
+# Access via browser: http://localhost:8000
+```
+
+### Environment Variables
+
+```bash
+# Server Configuration
+export WEB_APP_HOST=0.0.0.0
+export WEB_APP_PORT=8000
+
+# Task Management
+export MAX_CONCURRENT_TASKS=3
+export DEFAULT_OUTPUT_DIR=output/aisixiang
+
+# Crawler Settings
+export DEFAULT_CONCURRENCY=2
+export DEFAULT_DEPTH=1
+```
+
+## Web Application Features
+
+### Task Management
+- ✅ Create crawl tasks with batch URL input
+- ✅ Real-time task progress monitoring  
+- ✅ Task queue management with configurable concurrency
+- ✅ Task history and status tracking
+- ✅ Failed task retry and error handling
+
+### User Interface
+- ✅ Modern responsive web interface
+- ✅ Real-time updates via WebSocket
+- ✅ Task creation wizard with URL validation
+- ✅ Live log streaming and filtering
+- ✅ System configuration management
+
+### API Endpoints
+- `/api/v1/tasks/` - Task management
+- `/api/v1/config/` - Configuration management  
+- `/health` - Health check
+- `/ws` - WebSocket for real-time updates
+
+### Monitoring & Logging
+- ✅ Real-time task status updates
+- ✅ Comprehensive logging system
+- ✅ Task execution metrics
+- ✅ System health monitoring

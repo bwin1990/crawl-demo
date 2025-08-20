@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  web-app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./output:/app/output
+      - ./logs:/app/logs
+      - ./tasks.db:/app/tasks.db
+      - ./web_app_config.json:/app/web_app_config.json
+    environment:
+      - WEB_APP_HOST=0.0.0.0
+      - WEB_APP_PORT=8000
+      - MAX_CONCURRENT_TASKS=3
+      - DEFAULT_OUTPUT_DIR=/app/output/aisixiang
+      - DEFAULT_CONCURRENCY=2
+      - DEFAULT_DEPTH=1
+      - MAX_DEPTH=5
+      - MAX_CONCURRENCY=10
+      - LOG_LEVEL=INFO
+      - LOG_FILE=/app/logs/web_app.log
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # 可选：添加Redis作为任务队列后端（未来扩展）
+  # redis:
+  #   image: redis:7-alpine
+  #   restart: unless-stopped
+  #   volumes:
+  #     - redis_data:/data
+
+# volumes:
+#   redis_data:

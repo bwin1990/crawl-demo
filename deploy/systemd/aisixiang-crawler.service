@@ -1,0 +1,32 @@
+[Unit]
+Description=爱思想爬虫Web管理系统
+After=network.target
+
+[Service]
+Type=simple
+User=crawler
+Group=crawler
+WorkingDirectory=/opt/aisixiang-crawler
+Environment=PATH=/opt/aisixiang-crawler/venv/bin
+Environment=PYTHONPATH=/opt/aisixiang-crawler/src
+Environment=WEB_APP_HOST=0.0.0.0
+Environment=WEB_APP_PORT=8000
+Environment=DEFAULT_OUTPUT_DIR=/opt/aisixiang-crawler/output/aisixiang
+Environment=LOG_FILE=/opt/aisixiang-crawler/logs/web_app.log
+ExecStart=/opt/aisixiang-crawler/venv/bin/python /opt/aisixiang-crawler/run_web_app.py
+ExecReload=/bin/kill -HUP $MAINPID
+KillMode=process
+Restart=on-failure
+RestartSec=42s
+
+# 安全配置
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/aisixiang-crawler/output
+ReadWritePaths=/opt/aisixiang-crawler/logs
+ReadWritePaths=/opt/aisixiang-crawler/tasks.db
+
+[Install]
+WantedBy=multi-user.target
