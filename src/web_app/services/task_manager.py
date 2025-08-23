@@ -263,7 +263,7 @@ class TaskManager:
 
     def _broadcast_task_update(self, task: CrawlTask):
         """广播任务更新"""
-        if self.websocket_manager:
+        if self.websocket_manager and hasattr(self, '_main_loop'):
             try:
                 import asyncio
                 message = {
@@ -271,24 +271,23 @@ class TaskManager:
                     "data": task.dict()
                 }
                 
-                # 在后台线程中安全地调度到主事件循环
-                try:
-                    loop = asyncio.get_event_loop()
-                    if loop.is_running():
-                        asyncio.run_coroutine_threadsafe(
-                            self.websocket_manager.broadcast(json.dumps(message)),
-                            loop
-                        )
-                except Exception:
-                    # 如果无法获取事件循环，跳过推送但不抛异常
-                    self.logger.debug("无法推送WebSocket更新，可能事件循环不可用")
+                # 使用保存的主事件循环
+                if self._main_loop and not self._main_loop.is_closed():
+                    future = asyncio.run_coroutine_threadsafe(
+                        self.websocket_manager.broadcast(json.dumps(message)),
+                        self._main_loop
+                    )
+                    # 不等待结果，避免阻塞
+                    self.logger.debug(f"WebSocket任务更新已发送: {task.id}")
+                else:
+                    self.logger.debug("主事件循环不可用，跳过WebSocket推送")
                     
             except Exception as e:
                 self.logger.warning(f"WebSocket广播失败: {e}")
 
     def _broadcast_log_update(self, task_id: str, log_entry: str):
         """广播日志更新"""  
-        if self.websocket_manager:
+        if self.websocket_manager and hasattr(self, '_main_loop'):
             try:
                 import asyncio
                 message = {
@@ -299,20 +298,24 @@ class TaskManager:
                     }
                 }
                 
-                # 在后台线程中安全地调度到主事件循环
-                try:
-                    loop = asyncio.get_event_loop()
-                    if loop.is_running():
-                        asyncio.run_coroutine_threadsafe(
-                            self.websocket_manager.broadcast(json.dumps(message)),
-                            loop
-                        )
-                except Exception:
-                    # 如果无法获取事件循环，跳过推送但不抛异常
-                    self.logger.debug("无法推送WebSocket日志，可能事件循环不可用")
+                # 使用保存的主事件循环
+                if self._main_loop and not self._main_loop.is_closed():
+                    future = asyncio.run_coroutine_threadsafe(
+                        self.websocket_manager.broadcast(json.dumps(message)),
+                        self._main_loop
+                    )
+                    # 不等待结果，避免阻塞
+                    self.logger.debug(f"WebSocket日志已发送: {task_id}")
+                else:
+                    self.logger.debug("主事件循环不可用，跳过WebSocket推送")
                     
             except Exception as e:
                 self.logger.warning(f"WebSocket日志广播失败: {e}")
+
+    def set_main_loop(self, loop):
+        """设置主事件循环引用"""
+        self._main_loop = loop
+        self.logger.info("主事件循环已设置，WebSocket推送功能启用")
 
     def cancel_task(self, task_id: str) -> bool:
         """取消任务"""

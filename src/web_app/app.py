@@ -46,11 +46,20 @@ class ConnectionManager:
         await websocket.send_text(message)
 
     async def broadcast(self, message: str):
+        if not self.active_connections:
+            return
+            
+        dead_connections = []
         for connection in self.active_connections:
             try:
                 await connection.send_text(message)
-            except:
-                # 连接已断开，移除
+            except Exception as e:
+                # 连接已断开，标记为待删除
+                dead_connections.append(connection)
+                
+        # 移除断开的连接
+        for connection in dead_connections:
+            if connection in self.active_connections:
                 self.active_connections.remove(connection)
 
 manager = ConnectionManager()
@@ -103,6 +112,14 @@ async def websocket_endpoint(websocket: WebSocket):
         print(f"WebSocket error: {e}")
     finally:
         manager.disconnect(websocket)
+
+@app.on_event("startup")
+async def startup_event():
+    """应用启动事件"""
+    import asyncio
+    loop = asyncio.get_running_loop()
+    task_manager.set_main_loop(loop)
+    print("🚀 应用启动完成，WebSocket实时更新已启用")
 
 def run_app(host: str = "0.0.0.0", port: int = 8000):
     """启动Web应用"""

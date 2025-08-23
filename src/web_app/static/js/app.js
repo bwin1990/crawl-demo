@@ -41,10 +41,28 @@ class CrawlerApp {
         
         this.websocket.onmessage = (event) => {
             const data = JSON.parse(event.data);
+            console.log('WebSocket收到消息:', data.type);
+            
             if (data.type === 'tasks_update') {
+                // 全量任务更新（来自WebSocket定时推送）
                 this.tasks = data.data;
                 this.renderTasks();
                 this.updateStats();
+            } else if (data.type === 'task_update') {
+                // 单个任务更新（来自任务状态变化）
+                const updatedTask = data.data;
+                const index = this.tasks.findIndex(t => t.id === updatedTask.id);
+                if (index >= 0) {
+                    this.tasks[index] = updatedTask;
+                } else {
+                    this.tasks.push(updatedTask);
+                }
+                this.renderTasks();
+                this.updateStats();
+                console.log(`任务 ${updatedTask.id} 状态更新为: ${updatedTask.status}`);
+            } else if (data.type === 'log_update') {
+                // 日志更新
+                console.log('任务日志更新:', data.data);
             }
         };
         
